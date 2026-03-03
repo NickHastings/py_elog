@@ -15,7 +15,7 @@ class Logbook(object):
     """
 
     def __init__(self, hostname, logbook='', port=None, user=None, password=None, subdir='', use_ssl=True,
-                 encrypt_pwd=True):
+                 encrypt_pwd=True, verify=False):
         """
         :param hostname: elog server hostname. If whole url is specified here, it will be parsed and arguments:
                          "logbook, port, subdir, use_ssl" will be overwritten by parsed values.
@@ -105,6 +105,7 @@ class Logbook(object):
         self.logbook = logbook
         self._user = user
         self._password = _handle_pswd(password, encrypt_pwd)
+        self._verify = verify
 
     def post(self, message, msg_id=None, reply=False, attributes=None, attachments=None,
              suppress_email_notification=False, encoding=None, timeout=None, **kwargs):
@@ -286,7 +287,7 @@ class Logbook(object):
 
         try:
             response = requests.post(self._url, data=attributes_to_edit, files=new_attachment_list,
-                                     allow_redirects=False, verify=False, timeout=timeout)
+                                     allow_redirects=False, verify=self._verify, timeout=timeout)
 
             # Validate response. Any problems will raise an Exception.
             resp_message, resp_headers, resp_msg_id = _validate_response(response)
@@ -334,7 +335,7 @@ class Logbook(object):
         try:
             self._check_if_message_on_server(msg_id)  # raises exceptions if no message or no response from server
             response = requests.get(self._url + str(msg_id) + '?cmd=download', headers=request_headers,
-                                    allow_redirects=False, verify=False, timeout=timeout)
+                                    allow_redirects=False, verify=self._verify, timeout=timeout)
 
             # Validate response. If problems Exception will be thrown.
             resp_message, resp_headers, resp_msg_id = _validate_response(response)
@@ -393,7 +394,7 @@ class Logbook(object):
         just_text = list()
         just_text.append(('Text', ('', text.encode('iso-8859-1'))))
         try:
-            response = requests.post(self._url, data=attributes, verify=False, allow_redirects=False,
+            response = requests.post(self._url, data=attributes, verify=self._verify, allow_redirects=False,
                                      files=just_text)
         except requests.Timeout as e:
             # Catch here a timeout o the post request.
@@ -436,7 +437,7 @@ class Logbook(object):
             self._check_if_message_on_server(msg_id)  # check if something to delete
 
             response = requests.get(self._url + str(msg_id) + '?cmd=Delete&confirm=Yes', headers=request_headers,
-                                    allow_redirects=False, verify=False, timeout=timeout)
+                                    allow_redirects=False, verify=self._verify, timeout=timeout)
 
             _validate_response(response)  # raises exception if any other error identified
 
@@ -490,7 +491,7 @@ class Logbook(object):
 
         try:
             response = requests.get(self._url, params=params, headers=request_headers,
-                                    allow_redirects=False, verify=False, timeout=timeout)
+                                    allow_redirects=False, verify=self._verify, timeout=timeout)
 
             # Validate response. If problems Exception will be thrown.
             _validate_response(response)
@@ -527,7 +528,7 @@ class Logbook(object):
 
         try:
             response = requests.get(self._url + 'page', headers=request_headers,
-                                    allow_redirects=False, verify=False, timeout=timeout)
+                                    allow_redirects=False, verify=self._verify, timeout=timeout)
 
             # Validate response. If problems Exception will be thrown.
             _validate_response(response)
@@ -560,7 +561,7 @@ class Logbook(object):
 
         try:
             response = requests.get(url, headers=request_headers, allow_redirects=False,
-                                    verify=False, timeout=timeout)
+                                    verify=self._verify, timeout=timeout)
             # If there is no message code 200 will be returned (OK) and _validate_response will not recognise it
             # but there will be some error in the html code.
             resp_message, resp_headers, resp_msg_id = _validate_response(response)
@@ -587,7 +588,7 @@ class Logbook(object):
             request_headers['Cookie'] = self._make_user_and_pswd_cookie()
         try:
             response = requests.get(self._url + str(msg_id), headers=request_headers, allow_redirects=False,
-                                    verify=False, timeout=timeout)
+                                    verify=self._verify, timeout=timeout)
 
             # If there is no message code 200 will be returned (OK) and _validate_response will not recognise it
             # but there will be some error in the html code.
